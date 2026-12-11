@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Protocol
 
+from delivery.config import DEFAULT_DB_PATH
 from delivery.models import Order
 
 
@@ -87,3 +89,14 @@ class JsonFileOrderRepository:
         orders, last_id = self._read()
         orders.append(order)
         self._write(orders, max(last_id, order.id))
+
+
+def build_repository(env: Mapping[str, str]) -> OrderRepository:
+    """Выбор хранилища по окружению.
+
+    На Vercel файловая система доступна только для чтения, поэтому там (или при
+    ``DELIVERY_STORAGE=memory``) используется хранилище в памяти. Иначе — JSON-файл.
+    """
+    if env.get("DELIVERY_STORAGE") == "memory" or env.get("VERCEL"):
+        return InMemoryOrderRepository()
+    return JsonFileOrderRepository(env.get("DELIVERY_DB", DEFAULT_DB_PATH))
