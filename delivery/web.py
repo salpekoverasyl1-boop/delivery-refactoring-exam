@@ -8,7 +8,7 @@ from flask import Flask, render_template, request
 
 from delivery.errors import ValidationError
 from delivery.formatting import format_days, format_price
-from delivery.models import Tariff
+from delivery.models import DeliveryRequest, Quote, Tariff
 from delivery.service import DeliveryService
 from delivery.storage import OrderRepository, build_repository
 from delivery.validation import parse_request
@@ -20,6 +20,20 @@ TARIFF_TITLES: dict[Tariff, str] = {
     Tariff.SAME_DAY: "День в день",
     Tariff.INTERNATIONAL: "Международный",
 }
+
+
+def _label(request: DeliveryRequest, quote: Quote, order_id: int | None) -> dict[str, str]:
+    """Данные для «накладной» с результатом расчёта."""
+    return {
+        "title": f"Заказ №{order_id}" if order_id else "Предварительный расчёт",
+        "tariff": TARIFF_TITLES[request.tariff],
+        "weight": f"{request.weight:g} кг",
+        "distance": f"{request.distance:g} км",
+        "fragile": "да" if request.fragile else "нет",
+        "promo": request.promo or "без промокода",
+        "price": format_price(quote.price),
+        "days": format_days(quote.days),
+    }
 
 
 def _normalize(raw: str) -> str:
@@ -45,21 +59,25 @@ def create_app(repository: OrderRepository | None = None) -> Flask:
         form["fragile"] = "on" if "fragile" in request.form else ""
         errors: list[str] = []
         message = ""
+        label: dict[str, str] | None = None
         if request.method == "POST":
             try:
                 delivery_request = parse_request(form)
                 if request.form.get("action") == "order":
                     order = service.place_order(delivery_request)
+                    quote = Quote(price=order.price, days=order.days)
                     message = (
                         f"Заказ №{order.id} оформлен. Стоимость: {format_price(order.price)} "
                         f"руб., срок: {format_days(order.days)}"
                     )
+                    label = _label(delivery_request, quote, order.id)
                 else:
                     quote = service.quote(delivery_request)
                     message = (
                         f"Стоимость: {format_price(quote.price)} руб., "
                         f"срок: {format_days(quote.days)}"
                     )
+                    label = _label(delivery_request, quote, None)
             except ValidationError as exc:
                 errors = exc.errors
         return render_template(
@@ -67,6 +85,9 @@ def create_app(repository: OrderRepository | None = None) -> Flask:
             weight=form["weight"],
             distance=form["distance"],
             tariff=form["tariff"],
+            fragile=bool(form["fragile"]),
+            promo=form["promo"].strip(),
+            label=label,
             tariffs=[(tariff.value, title) for tariff, title in TARIFF_TITLES.items()],
             errors=errors,
             message=message,
