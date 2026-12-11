@@ -4,7 +4,12 @@ import pytest
 
 from delivery.models import Order, OrderStatus, Tariff
 from delivery.service import DeliveryService
-from delivery.storage import InMemoryOrderRepository, JsonFileOrderRepository, StorageError
+from delivery.storage import (
+    InMemoryOrderRepository,
+    JsonFileOrderRepository,
+    StorageError,
+    build_repository,
+)
 
 
 def test_place_order_assigns_sequential_ids(service, make_request):
@@ -68,3 +73,15 @@ def test_corrupted_file_raises_storage_error(tmp_path):
     path.write_text("{not json", encoding="utf-8")
     with pytest.raises(StorageError):
         JsonFileOrderRepository(path).list()
+
+
+def test_build_repository_uses_file_by_default(tmp_path):
+    repo = build_repository({"DELIVERY_DB": str(tmp_path / "x.json")})
+    assert isinstance(repo, JsonFileOrderRepository)
+    assert repo.path == tmp_path / "x.json"
+
+
+@pytest.mark.parametrize("env", [{"VERCEL": "1"}, {"DELIVERY_STORAGE": "memory"}])
+def test_build_repository_uses_memory_on_read_only_hosts(env):
+    # На Vercel нельзя писать в файловую систему, поэтому заказы живут в памяти.
+    assert isinstance(build_repository(env), InMemoryOrderRepository)

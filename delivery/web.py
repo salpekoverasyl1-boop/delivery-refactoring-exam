@@ -6,12 +6,11 @@ import os
 
 from flask import Flask, render_template, request
 
-from delivery.config import DEFAULT_DB_PATH
 from delivery.errors import ValidationError
 from delivery.formatting import format_days, format_price
 from delivery.models import Tariff
 from delivery.service import DeliveryService
-from delivery.storage import JsonFileOrderRepository, OrderRepository
+from delivery.storage import OrderRepository, build_repository
 from delivery.validation import parse_request
 
 TARIFF_TITLES: dict[Tariff, str] = {
@@ -31,7 +30,7 @@ def create_app(repository: OrderRepository | None = None) -> Flask:
     """Фабрика приложения; хранилище можно подменить (например, в тестах)."""
     app = Flask(__name__)
     if repository is None:
-        repository = JsonFileOrderRepository(os.environ.get("DELIVERY_DB", DEFAULT_DB_PATH))
+        repository = build_repository(os.environ)
     service = DeliveryService(repository)
     app.add_template_filter(format_days, "days")
     app.add_template_filter(format_price, "price")

@@ -1,0 +1,7 @@
+tests/
+hooks/
+scripts/
+.github/
+requirements-dev.txt
+.ruff_cache/
+.pytest_cache/
