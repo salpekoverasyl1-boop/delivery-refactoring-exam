@@ -4,6 +4,7 @@ FEW_DAYS_LIMIT = 5
 
 
 def format_days(days: int) -> str:
+    """Срок доставки словами: «сегодня», «1 день», «3 дня», «7 дней»."""
     if days == 0:
         return "сегодня"
     if days == 1:
@@ -14,4 +15,5 @@ def format_days(days: int) -> str:
 
 
 def format_price(price: float) -> str:
+    """Цена с двумя знаками после точки."""
     return f"{price:.2f}"

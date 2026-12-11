@@ -43,5 +43,7 @@ def test_modifiers_order_fragile_then_heavy_then_promo(make_request):
 
 
 def test_price_is_rounded_to_kopecks(make_request):
-    quote = calculate_quote(make_request(tariff=Tariff.EXPRESS, weight=2, distance=2500, fragile=True))
+    quote = calculate_quote(
+        make_request(tariff=Tariff.EXPRESS, weight=2, distance=2500, fragile=True)
+    )
     assert quote.price == 11512.8

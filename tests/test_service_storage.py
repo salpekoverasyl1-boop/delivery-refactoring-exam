@@ -38,8 +38,15 @@ def test_json_repository_roundtrip(tmp_path, make_request):
 def test_json_repository_reads_v1_format(tmp_path):
     path = tmp_path / "orders.json"
     v1_order = {
-        "id": 7, "tariff": "express", "weight": 5.0, "distance": 100.0, "fragile": False,
-        "promo": "SALE10", "price": 931.5, "days": 1, "status": "NEW",
+        "id": 7,
+        "tariff": "express",
+        "weight": 5.0,
+        "distance": 100.0,
+        "fragile": False,
+        "promo": "SALE10",
+        "price": 931.5,
+        "days": 1,
+        "status": "NEW",
     }
     path.write_text(json.dumps({"orders": [v1_order], "last_id": 7}), encoding="utf-8")
 

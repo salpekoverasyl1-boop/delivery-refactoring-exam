@@ -28,20 +28,24 @@ PROMO_CODES: dict[str, PromoRule] = {
 
 
 def apply_fragile(price: float, fragile: bool) -> float:
+    """Надбавка за хрупкий груз."""
     return price * (1 + FRAGILE_SURCHARGE_RATE) if fragile else price
 
 
 def apply_heavy(price: float, weight: float) -> float:
+    """Фиксированная надбавка за тяжёлую посылку."""
     return price + HEAVY_SURCHARGE_RUB if weight > HEAVY_WEIGHT_THRESHOLD_KG else price
 
 
 def apply_promo(price: float, promo: str) -> float:
+    """Скидка по промокоду через словарь PROMO_CODES."""
     if not promo:
         return price
     return PROMO_CODES[promo](price)
 
 
 def calculate_quote(request: DeliveryRequest) -> Quote:
+    """Итоговая цена и срок: тариф, надбавки, скидка, минимальная цена."""
     tariff = get_tariff(request.tariff)
     price = tariff.base_price(request.weight, request.distance)
     price = apply_fragile(price, request.fragile)

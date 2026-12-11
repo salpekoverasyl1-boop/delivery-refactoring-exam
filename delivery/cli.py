@@ -17,6 +17,7 @@ YES = "y"
 
 
 def run_cli(service: DeliveryService, read: InputFunc = input, write: OutputFunc = print) -> None:
+    """Диалог расчёта и оформления заказа до команды выхода."""
     write("=== Доставка (консоль) ===")
     while True:
         weight = read("Вес, кг (q - выход): ")

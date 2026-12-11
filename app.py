@@ -15,6 +15,7 @@ app = create_app()
 
 
 def main(argv: list[str]) -> None:
+    """Запуск веб-сервера или консольного режима."""
     if len(argv) > 1 and argv[1] == "cli":
         repository = JsonFileOrderRepository(os.environ.get("DELIVERY_DB", DEFAULT_DB_PATH))
         run_cli(DeliveryService(repository))

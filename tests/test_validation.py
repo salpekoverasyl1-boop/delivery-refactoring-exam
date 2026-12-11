@@ -13,7 +13,13 @@ def errors_for(**form):
 
 def test_valid_form_is_parsed():
     request = parse_request(
-        {"weight": "2,5", "distance": " 100 ", "tariff": "express", "fragile": "on", "promo": "sale10"}
+        {
+            "weight": "2,5",
+            "distance": " 100 ",
+            "tariff": "express",
+            "fragile": "on",
+            "promo": "sale10",
+        }
     )
     assert request == DeliveryRequest(
         weight=2.5, distance=100.0, tariff=Tariff.EXPRESS, fragile=True, promo="SALE10"

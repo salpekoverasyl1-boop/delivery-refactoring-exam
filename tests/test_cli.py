@@ -24,5 +24,10 @@ def test_cli_shows_errors_and_continues(service):
 
 def test_format_days_plural_forms():
     assert [format_days(d) for d in (0, 1, 2, 4, 5, 14)] == [
-        "сегодня", "1 день", "2 дня", "4 дня", "5 дней", "14 дней",
+        "сегодня",
+        "1 день",
+        "2 дня",
+        "4 дня",
+        "5 дней",
+        "14 дней",
     ]
