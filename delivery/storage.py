@@ -15,11 +15,19 @@ class StorageError(Exception):
 
 
 class OrderRepository(Protocol):
-    def list(self) -> list[Order]: ...
+    """Контракт хранилища заказов."""
 
-    def next_id(self) -> int: ...
+    def list(self) -> list[Order]:
+        """Все заказы."""
+        ...
 
-    def add(self, order: Order) -> None: ...
+    def next_id(self) -> int:
+        """Номер для следующего заказа."""
+        ...
+
+    def add(self, order: Order) -> None:
+        """Сохранить заказ."""
+        ...
 
 
 class InMemoryOrderRepository:
@@ -29,12 +37,15 @@ class InMemoryOrderRepository:
         self._orders: list[Order] = []
 
     def list(self) -> list[Order]:
+        """Все заказы."""
         return list(self._orders)
 
     def next_id(self) -> int:
+        """Номер для следующего заказа."""
         return max((order.id for order in self._orders), default=0) + 1
 
     def add(self, order: Order) -> None:
+        """Сохранить заказ."""
         self._orders.append(order)
 
 
@@ -64,12 +75,15 @@ class JsonFileOrderRepository:
             raise StorageError(f"Не удалось сохранить заказы: {self.path}") from exc
 
     def list(self) -> list[Order]:
+        """Все заказы."""
         return self._read()[0]
 
     def next_id(self) -> int:
+        """Номер для следующего заказа."""
         return self._read()[1] + 1
 
     def add(self, order: Order) -> None:
+        """Сохранить заказ."""
         orders, last_id = self._read()
         orders.append(order)
         self._write(orders, max(last_id, order.id))

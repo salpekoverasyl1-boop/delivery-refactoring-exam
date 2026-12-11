@@ -1,3 +1,6 @@
 -r requirements.txt
 pytest>=8
 playwright>=1.45
+ruff>=0.6
+radon>=6
+pylint>=3

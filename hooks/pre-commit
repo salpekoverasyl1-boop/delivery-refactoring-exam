@@ -1,0 +1,33 @@
+#!/bin/sh
+# Quality Gate: блокирует коммит, если Ruff находит ошибки или падают тесты.
+# Установка: python scripts/install_hooks.py
+
+if [ -n "$PYTHON" ]; then
+    PY="$PYTHON"
+elif [ -x ".venv/bin/python" ]; then
+    PY=".venv/bin/python"
+elif [ -x ".venv/Scripts/python.exe" ]; then
+    PY=".venv/Scripts/python.exe"
+elif command -v python3 >/dev/null 2>&1; then
+    PY="python3"
+else
+    PY="python"
+fi
+
+fail() {
+    echo ""
+    echo "Коммит заблокирован: $1"
+    echo "Исправьте ошибки и повторите коммит."
+    exit 1
+}
+
+echo "[pre-commit] ruff check ."
+"$PY" -m ruff check . || fail "ruff check нашёл ошибки (попробуйте: ruff check . --fix)"
+
+echo "[pre-commit] ruff format --check ."
+"$PY" -m ruff format --check . || fail "код не отформатирован (выполните: ruff format .)"
+
+echo "[pre-commit] pytest -m \"not e2e\""
+"$PY" -m pytest -q -m "not e2e" || fail "тесты не прошли"
+
+echo "[pre-commit] Все проверки пройдены."

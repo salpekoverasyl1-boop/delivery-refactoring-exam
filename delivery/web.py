@@ -28,6 +28,7 @@ def _normalize(raw: str) -> str:
 
 
 def create_app(repository: OrderRepository | None = None) -> Flask:
+    """Фабрика приложения; хранилище можно подменить (например, в тестах)."""
     app = Flask(__name__)
     if repository is None:
         repository = JsonFileOrderRepository(os.environ.get("DELIVERY_DB", DEFAULT_DB_PATH))
@@ -37,6 +38,7 @@ def create_app(repository: OrderRepository | None = None) -> Flask:
 
     @app.route("/", methods=["GET", "POST"])
     def index() -> str:
+        """Форма расчёта, результат и список заказов."""
         form = {key: request.form.get(key, "") for key in ("weight", "distance", "promo")}
         form["weight"] = _normalize(form["weight"])
         form["distance"] = _normalize(form["distance"])
@@ -73,4 +75,3 @@ def create_app(repository: OrderRepository | None = None) -> Flask:
         )
 
     return app
-

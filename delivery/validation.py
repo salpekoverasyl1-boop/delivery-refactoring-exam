@@ -12,6 +12,14 @@ from delivery.pricing import PROMO_CODES
 from delivery.tariffs import TARIFFS
 
 
+def _parse_tariff(raw: str | None) -> Tariff | None:
+    """Пустое значение означает тариф по умолчанию, неизвестное — None."""
+    try:
+        return Tariff(raw or Tariff.STANDARD)
+    except ValueError:
+        return None
+
+
 def _parse_number(raw: str | None) -> float | None:
     """Возвращает число, None для пустого значения; ValueError — если это не конечное число."""
     if raw is None or raw.strip() == "":
@@ -61,8 +69,7 @@ def _check_distance(raw: str | None, tariff: Tariff | None, errors: list[str]) -
 def parse_request(form: Mapping[str, str | None]) -> DeliveryRequest:
     """Собирает DeliveryRequest или бросает ValidationError со всеми ошибками."""
     errors: list[str] = []
-    raw_tariff = form.get("tariff") or Tariff.STANDARD.value
-    tariff = Tariff(raw_tariff) if raw_tariff in Tariff._value2member_map_ else None
+    tariff = _parse_tariff(form.get("tariff"))
 
     weight = _check_weight(form.get("weight"), tariff, errors)
     distance = _check_distance(form.get("distance"), tariff, errors)
@@ -73,8 +80,10 @@ def parse_request(form: Mapping[str, str | None]) -> DeliveryRequest:
     if promo and promo not in PROMO_CODES:
         errors.append("Неизвестный промокод")
 
-    if errors or tariff is None or weight is None or distance is None:
+    if errors:
         raise ValidationError(errors)
+    # После успешной проверки значения гарантированно заданы.
+    assert tariff is not None and weight is not None and distance is not None
     return DeliveryRequest(
         weight=weight,
         distance=distance,

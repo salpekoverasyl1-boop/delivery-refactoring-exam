@@ -13,7 +13,7 @@ from delivery.models import Tariff
 
 
 @dataclass(frozen=True, slots=True)
-class TariffStrategy:
+class TariffStrategy:  # pylint: disable=too-many-instance-attributes
     """Линейный тариф: fixed + per_kg * вес + per_km * расстояние, умноженное на multiplier."""
 
     fixed: float
@@ -26,9 +26,11 @@ class TariffStrategy:
     max_distance: float | None = None
 
     def base_price(self, weight: float, distance: float) -> float:
+        """Цена до надбавок и скидок."""
         return (self.fixed + self.per_kg * weight + self.per_km * distance) * self.multiplier
 
     def delivery_days(self, distance: float) -> int:
+        """Срок доставки в днях."""
         if self.km_per_extra_day is None:
             return self.base_days
         return self.base_days + int(distance // self.km_per_extra_day)
@@ -44,9 +46,7 @@ TARIFFS: dict[Tariff, TariffStrategy] = {
     Tariff.ECONOMY: TariffStrategy(
         fixed=200, per_kg=10, per_km=1.5, base_days=7, km_per_extra_day=300
     ),
-    Tariff.SAME_DAY: TariffStrategy(
-        fixed=500, per_kg=20, per_km=5, base_days=0, max_distance=50
-    ),
+    Tariff.SAME_DAY: TariffStrategy(fixed=500, per_kg=20, per_km=5, base_days=0, max_distance=50),
     Tariff.INTERNATIONAL: TariffStrategy(
         fixed=1500, per_kg=40, per_km=3, base_days=14, max_weight=30
     ),
@@ -54,4 +54,5 @@ TARIFFS: dict[Tariff, TariffStrategy] = {
 
 
 def get_tariff(tariff: Tariff) -> TariffStrategy:
+    """Стратегия расчёта для тарифа."""
     return TARIFFS[tariff]

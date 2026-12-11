@@ -8,6 +8,8 @@ from typing import Any
 
 
 class Tariff(StrEnum):
+    """Доступные тарифы доставки."""
+
     STANDARD = "standard"
     EXPRESS = "express"
     ECONOMY = "economy"
@@ -16,6 +18,8 @@ class Tariff(StrEnum):
 
 
 class OrderStatus(StrEnum):
+    """Статус заказа."""
+
     NEW = "NEW"
 
 
@@ -39,7 +43,9 @@ class Quote:
 
 
 @dataclass(frozen=True, slots=True)
-class Order:
+class Order:  # pylint: disable=too-many-instance-attributes
+    """Оформленный заказ. Формат словаря совместим с orders.json из v1."""
+
     id: int
     tariff: Tariff
     weight: float
@@ -51,6 +57,7 @@ class Order:
     status: OrderStatus = OrderStatus.NEW
 
     def to_dict(self) -> dict[str, Any]:
+        """Сериализация в JSON-совместимый словарь."""
         data = asdict(self)
         data["tariff"] = self.tariff.value
         data["status"] = self.status.value
@@ -58,6 +65,7 @@ class Order:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Order:
+        """Восстановление заказа из словаря (в том числе из файла v1)."""
         return cls(
             id=int(data["id"]),
             tariff=Tariff(data["tariff"]),

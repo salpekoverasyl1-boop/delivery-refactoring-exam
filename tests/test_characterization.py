@@ -62,10 +62,22 @@ def test_quote_matches_v1(client, tariff, weight, distance, fragile, promo, expe
     [
         ({"weight": "", "distance": ""}, ["Укажите вес", "Укажите расстояние"]),
         ({"weight": "abc", "distance": "10"}, ["Вес должен быть числом"]),
-        ({"weight": "0", "distance": "-5"}, ["Вес должен быть больше 0", "Расстояние должно быть больше 0"]),
-        ({"weight": "51", "distance": "5001"}, ["Вес не должен превышать 50 кг", "Расстояние не должно превышать 5000 км"]),
-        ({"weight": "31", "distance": "10", "tariff": "international"}, ["Вес не должен превышать 30 кг"]),
-        ({"weight": "1", "distance": "51", "tariff": "same_day"}, ["Доставка день в день возможна до 50 км"]),
+        (
+            {"weight": "0", "distance": "-5"},
+            ["Вес должен быть больше 0", "Расстояние должно быть больше 0"],
+        ),
+        (
+            {"weight": "51", "distance": "5001"},
+            ["Вес не должен превышать 50 кг", "Расстояние не должно превышать 5000 км"],
+        ),
+        (
+            {"weight": "31", "distance": "10", "tariff": "international"},
+            ["Вес не должен превышать 30 кг"],
+        ),
+        (
+            {"weight": "1", "distance": "51", "tariff": "same_day"},
+            ["Доставка день в день возможна до 50 км"],
+        ),
         ({"weight": "1", "distance": "10", "tariff": "rocket"}, ["Неизвестный тариф"]),
         ({"weight": "1", "distance": "10", "promo": "HACK"}, ["Неизвестный промокод"]),
     ],
@@ -77,7 +89,9 @@ def test_validation_errors_match_v1(client, form, expected_errors):
 
 
 def test_order_is_created_listed_and_persisted(client, tmp_path):
-    html = post(client, action="order", tariff="express", weight="5", distance="100", promo="SALE10")
+    html = post(
+        client, action="order", tariff="express", weight="5", distance="100", promo="SALE10"
+    )
     assert result_text(html) == "Заказ №1 оформлен. Стоимость: 931.50 руб., срок: 1 день"
     assert "<td>1</td><td>express</td><td>5.0</td><td>100.0</td><td>931.50</td>" in html
     assert (tmp_path / "orders.json").exists()
