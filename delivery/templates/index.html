@@ -1,0 +1,33 @@
+<html><head><meta charset="utf-8"><title>Доставка</title></head>
+<body>
+<h1>Расчёт стоимости доставки</h1>
+<form method="post" action="/">
+<label>Вес, кг <input name="weight" id="weight" value="{{ weight }}"></label><br>
+<label>Расстояние, км <input name="distance" id="distance" value="{{ distance }}"></label><br>
+<label>Тариф
+<select name="tariff" id="tariff">
+{%- for value, title in tariffs %}
+<option value="{{ value }}"{% if value == tariff %} selected{% endif %}>{{ title }}</option>
+{%- endfor %}
+</select></label><br>
+<label><input type="checkbox" name="fragile" id="fragile"> Хрупкий груз</label><br>
+<label>Промокод <input name="promo" id="promo" value=""></label><br>
+<button type="submit" name="action" value="quote" id="quote-btn">Рассчитать</button>
+<button type="submit" name="action" value="order" id="order-btn">Оформить заказ</button>
+</form>
+{% if errors -%}
+<div id="errors" style="color:red">
+{%- for error in errors %}<p class='error'>{{ error }}</p>{% endfor -%}
+</div>
+{%- endif %}
+{% if message -%}
+<div id="result"><p>{{ message }}</p></div>
+{%- endif %}
+<h2>Заказы</h2>
+<table id="orders" border="1">
+<tr><th>№</th><th>Тариф</th><th>Вес</th><th>Расстояние</th><th>Цена</th><th>Срок</th><th>Статус</th></tr>
+{%- for o in orders %}
+<tr><td>{{ o.id }}</td><td>{{ o.tariff.value }}</td><td>{{ o.weight }}</td><td>{{ o.distance }}</td><td>{{ o.price | price }}</td><td>{{ o.days | days }}</td><td>{{ o.status.value }}</td></tr>
+{%- endfor %}
+</table>
+</body></html>
