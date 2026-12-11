@@ -1,33 +1,299 @@
-<html><head><meta charset="utf-8"><title>Доставка</title></head>
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Доставка: расчёт стоимости</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #e9edf1;
+    --sheet: #ffffff;
+    --ink: #14233a;
+    --muted: #5b6b80;
+    --rule: #c3ccd6;
+    --tape: #f4c21b;
+    --error: #b3261e;
+    --radius-s: 4px;
+    --radius-m: 10px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 400 16px/1.5 "Golos Text", system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  .page { max-width: 1120px; margin: 0 auto; padding: 48px 24px 72px; }
+
+  header.masthead { margin-bottom: 40px; max-width: 40rem; }
+  .masthead h1 {
+    margin: 0 0 8px;
+    font-size: clamp(2rem, 4.5vw, 3.1rem);
+    line-height: 1.05;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  .masthead p { margin: 0; color: var(--muted); font-size: 1.05rem; }
+
+  .desk {
+    display: grid;
+    grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
+    gap: 48px;
+    align-items: start;
+  }
+
+  /* Форма посылки */
+  form.parcel { display: grid; gap: 18px; }
+  .field { display: grid; gap: 6px; }
+  .field > span { font-weight: 600; font-size: 0.95rem; }
+  .field small { color: var(--muted); font-size: 0.85rem; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+  .unit { position: relative; display: block; }
+  .unit input { padding-right: 3rem; }
+  .unit::after {
+    content: attr(data-unit);
+    position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+    color: var(--muted); pointer-events: none;
+  }
+  input[type="text"], select {
+    width: 100%;
+    font: inherit;
+    color: var(--ink);
+    background: var(--sheet);
+    border: 1.5px solid var(--rule);
+    border-radius: var(--radius-s);
+    padding: 11px 14px;
+    min-height: 48px;
+  }
+  select {
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%),
+                      linear-gradient(135deg, var(--ink) 50%, transparent 50%);
+    background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%;
+    background-size: 6px 6px;
+    background-repeat: no-repeat;
+    padding-right: 40px;
+  }
+  input:hover, select:hover { border-color: var(--muted); }
+  :focus-visible { outline: 3px solid var(--tape); outline-offset: 2px; }
+  input:focus-visible, select:focus-visible { border-color: var(--ink); }
+
+  .check {
+    display: flex; gap: 12px; align-items: center;
+    font-weight: 500; cursor: pointer;
+  }
+  .check input { width: 22px; height: 22px; accent-color: var(--ink); margin: 0; }
+
+  #errors {
+    border-left: 4px solid var(--error);
+    background: #fbeceb;
+    padding: 10px 14px;
+    border-radius: 0 var(--radius-s) var(--radius-s) 0;
+  }
+  #errors .error { margin: 0; color: var(--error); font-weight: 500; }
+  #errors .error + .error { margin-top: 4px; }
+
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+  button {
+    font: inherit; font-weight: 600;
+    border-radius: var(--radius-s);
+    padding: 12px 20px; min-height: 48px;
+    cursor: pointer;
+    border: 1.5px solid var(--ink);
+  }
+  #quote-btn { background: transparent; color: var(--ink); }
+  #quote-btn:hover { background: var(--sheet); }
+  #order-btn { background: var(--ink); color: #fff; }
+  #order-btn:hover { background: #22375a; }
+
+  /* Накладная — главный элемент страницы */
+  .waybill-slot { position: sticky; top: 24px; }
+  .waybill {
+    position: relative;
+    background: var(--sheet);
+    border-radius: var(--radius-m);
+    padding: 36px 32px 28px 44px;
+    box-shadow: 0 1px 0 var(--rule), 0 18px 40px -24px rgba(20, 35, 58, 0.45);
+    /* перфорация по левому краю */
+    background-image: radial-gradient(circle at 0 10px, var(--paper) 5px, transparent 5.5px);
+    background-size: 14px 20px;
+    background-repeat: repeat-y;
+    background-position: 8px 0;
+    background-color: var(--sheet);
+  }
+  .waybill::before {
+    /* полоска упаковочного скотча */
+    content: "";
+    position: absolute; top: -14px; right: 36px;
+    width: 120px; height: 34px;
+    background: var(--tape);
+    opacity: 0.92;
+    transform: rotate(4deg);
+    border-radius: 2px;
+  }
+  .waybill h2 {
+    margin: 0 0 4px; font-size: 1.05rem; font-weight: 700;
+  }
+  .waybill .carrier { margin: 0 0 22px; color: var(--muted); font-size: 0.9rem; }
+  .waybill dl {
+    display: grid; grid-template-columns: auto 1fr; gap: 8px 24px;
+    margin: 0 0 24px; padding: 16px 0;
+    border-top: 1.5px dashed var(--rule); border-bottom: 1.5px dashed var(--rule);
+  }
+  .waybill dt { color: var(--muted); }
+  .waybill dd { margin: 0; font-weight: 600; text-align: right; }
+  .total { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .price {
+    margin: 0;
+    font-size: clamp(2.8rem, 7vw, 4.6rem);
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 0.9;
+  }
+  .price span { font-size: 0.4em; font-weight: 700; letter-spacing: -0.01em; margin-left: 6px; }
+  .eta { margin: 0; text-align: right; }
+  .eta strong { display: block; font-size: 1.35rem; font-weight: 700; color: var(--ink); }
+  .eta { color: var(--muted); font-size: 0.9rem; }
+  .barcode {
+    height: 46px; margin-top: 26px;
+    background: repeating-linear-gradient(90deg,
+      var(--ink) 0 2px, transparent 2px 5px, var(--ink) 5px 6px, transparent 6px 9px,
+      var(--ink) 9px 13px, transparent 13px 15px, var(--ink) 15px 16px, transparent 16px 21px);
+    opacity: 0.9;
+  }
+  #result p { margin: 12px 0 0; color: var(--muted); font-size: 0.85rem; }
+
+  .waybill.empty {
+    background-image: none;
+    box-shadow: none;
+    border: 2px dashed var(--rule);
+    background: transparent;
+    padding: 40px 32px;
+    color: var(--muted);
+  }
+  .waybill.empty::before { display: none; }
+  .waybill.empty p { margin: 0; max-width: 26rem; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .waybill.issued { animation: settle 0.45s cubic-bezier(.2,.9,.3,1.2) both; }
+    @keyframes settle {
+      from { opacity: 0; transform: translateY(-14px) rotate(-1.5deg); }
+      to { opacity: 1; transform: none; }
+    }
+  }
+
+  /* Журнал заказов */
+  section.journal { margin-top: 64px; }
+  .journal h2 { margin: 0 0 4px; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
+  .journal > p { margin: 0 0 18px; color: var(--muted); }
+  .table-wrap { overflow-x: auto; background: var(--sheet); border-radius: var(--radius-m); }
+  #orders { width: 100%; border-collapse: collapse; min-width: 640px; }
+  #orders th, #orders td { padding: 13px 18px; text-align: left; border-bottom: 1px solid var(--paper); }
+  #orders th { font-weight: 600; color: var(--muted); font-size: 0.9rem; background: #f6f8fa; }
+  #orders td:nth-child(5), #orders th:nth-child(5) { text-align: right; font-weight: 700; }
+  #orders td:last-child {
+    font-weight: 600; font-size: 0.85rem;
+  }
+  #orders tr:last-child td { border-bottom: 0; }
+  .journal .none { padding: 18px; margin: 0; color: var(--muted); }
+
+  footer { margin-top: 56px; color: var(--muted); font-size: 0.85rem; }
+
+  @media (max-width: 860px) {
+    .page { padding: 32px 18px 56px; }
+    .desk { grid-template-columns: 1fr; gap: 36px; }
+    .waybill-slot { position: static; }
+    .waybill { padding: 32px 22px 24px 36px; }
+  }
+</style>
+</head>
 <body>
-<h1>Расчёт стоимости доставки</h1>
-<form method="post" action="/">
-<label>Вес, кг <input name="weight" id="weight" value="{{ weight }}"></label><br>
-<label>Расстояние, км <input name="distance" id="distance" value="{{ distance }}"></label><br>
-<label>Тариф
+<div class="page">
+<header class="masthead">
+<h1>Сколько стоит доставка</h1>
+<p>Укажите вес и расстояние, выберите тариф и сразу увидите цену и срок. Если всё устраивает, оформите заказ.</p>
+</header>
+
+<div class="desk">
+<form method="post" action="/" class="parcel" novalidate>
+<div class="pair">
+<label class="field"><span>Вес</span>
+<span class="unit" data-unit="кг"><input type="text" inputmode="decimal" name="weight" id="weight" value="{{ weight }}" autocomplete="off"></span>
+<small>До 50 кг, за границу до 30</small></label>
+<label class="field"><span>Расстояние</span>
+<span class="unit" data-unit="км"><input type="text" inputmode="decimal" name="distance" id="distance" value="{{ distance }}" autocomplete="off"></span>
+<small>До 5000 км</small></label>
+</div>
+<label class="field"><span>Тариф</span>
 <select name="tariff" id="tariff">
 {%- for value, title in tariffs %}
 <option value="{{ value }}"{% if value == tariff %} selected{% endif %}>{{ title }}</option>
 {%- endfor %}
-</select></label><br>
-<label><input type="checkbox" name="fragile" id="fragile"> Хрупкий груз</label><br>
-<label>Промокод <input name="promo" id="promo" value=""></label><br>
-<button type="submit" name="action" value="quote" id="quote-btn">Рассчитать</button>
-<button type="submit" name="action" value="order" id="order-btn">Оформить заказ</button>
-</form>
+</select>
+<small>«День в день» работает в радиусе 50 км</small></label>
+<label class="check"><input type="checkbox" name="fragile" id="fragile"{% if fragile %} checked{% endif %}> Хрупкий груз, +20% к цене</label>
+<label class="field"><span>Промокод</span>
+<input type="text" name="promo" id="promo" value="{{ promo }}" autocomplete="off" placeholder="Если есть"></label>
 {% if errors -%}
-<div id="errors" style="color:red">
+<div id="errors" role="alert">
 {%- for error in errors %}<p class='error'>{{ error }}</p>{% endfor -%}
 </div>
 {%- endif %}
+<div class="actions">
+<button type="submit" name="action" value="quote" id="quote-btn">Рассчитать</button>
+<button type="submit" name="action" value="order" id="order-btn">Оформить заказ</button>
+</div>
+</form>
+
+<div class="waybill-slot" aria-live="polite">
+{% if label -%}
+<article class="waybill issued">
+<h2>{{ label.title }}</h2>
+<p class="carrier">Транспортная накладная</p>
+<dl>
+<dt>Тариф</dt><dd>{{ label.tariff }}</dd>
+<dt>Вес</dt><dd>{{ label.weight }}</dd>
+<dt>Расстояние</dt><dd>{{ label.distance }}</dd>
+<dt>Хрупкий груз</dt><dd>{{ label.fragile }}</dd>
+<dt>Промокод</dt><dd>{{ label.promo }}</dd>
+</dl>
+<div class="total">
+<p class="price">{{ label.price }}<span>₽</span></p>
+<p class="eta">Доставим<strong>{{ label.days }}</strong></p>
+</div>
+<div class="barcode" aria-hidden="true"></div>
 {% if message -%}
 <div id="result"><p>{{ message }}</p></div>
 {%- endif %}
+</article>
+{%- else -%}
+<div class="waybill empty">
+<p>Здесь появится накладная с ценой и сроком доставки. Заполните данные посылки и нажмите «Рассчитать».</p>
+</div>
+{%- endif %}
+</div>
+</div>
+
+<section class="journal">
 <h2>Заказы</h2>
-<table id="orders" border="1">
-<tr><th>№</th><th>Тариф</th><th>Вес</th><th>Расстояние</th><th>Цена</th><th>Срок</th><th>Статус</th></tr>
+<p>Оформленные заказы в порядке поступления.</p>
+<div class="table-wrap">
+<table id="orders">
+<tr><th>№</th><th>Тариф</th><th>Вес, кг</th><th>Расстояние, км</th><th>Цена, ₽</th><th>Срок</th><th>Статус</th></tr>
 {%- for o in orders %}
 <tr><td>{{ o.id }}</td><td>{{ o.tariff.value }}</td><td>{{ o.weight }}</td><td>{{ o.distance }}</td><td>{{ o.price | price }}</td><td>{{ o.days | days }}</td><td>{{ o.status.value }}</td></tr>
 {%- endfor %}
 </table>
-</body></html>
+{% if not orders %}<p class="none">Пока пусто. Оформите первый заказ, и он появится здесь.</p>{% endif %}
+</div>
+</section>
+
+<footer>Промокоды для проверки: SALE10, SALE20, FIRST.</footer>
+</div>
+</body>
+</html>
