@@ -62,6 +62,15 @@ python scripts/install_hooks.py      # Linux, macOS, Windows (Git Bash)
 `ruff check .`, `ruff format --check .` и `pytest -m "not e2e"`. Если хоть одна проверка падает,
 коммит блокируется. Интерпретатор берётся из `$PYTHON`, затем `.venv`, затем `python3`/`python`.
 
+Тот же Quality Gate описан и для фреймворка [pre-commit](https://pre-commit.com) в `.pre-commit-config.yaml`
+(ruff check, ruff format --check, pytest без E2E):
+
+```bash
+pip install pre-commit
+pre-commit install            # ставит хук в .git/hooks
+pre-commit run --all-files    # проверить весь проект вручную
+```
+
 Демонстрация блокировки «грязного» коммита:
 
 ```bash
@@ -125,6 +134,7 @@ tests/
   test_*.py                  unit-тесты слоёв
   e2e/test_ui.py             Playwright: расчёт + заказ, ошибки валидации
 hooks/pre-commit, scripts/install_hooks.*   Quality Gate
+.pre-commit-config.yaml                    Quality Gate (фреймворк pre-commit)
 ```
 
 Чтобы добавить тариф, достаточно одной записи в `TARIFFS` — остальной код не меняется
@@ -257,6 +267,8 @@ hooks/pre-commit, scripts/install_hooks.*   Quality Gate
 **Что это.** Скрипт, который Git запускает перед каждым коммитом. Он выполняет `ruff check`, `ruff format --check` и `pytest -m "not e2e"`. Если любая проверка падает, коммит не создаётся.
 
 **Установка.** `python scripts/install_hooks.py` копирует хук в `.git/hooks/pre-commit`. Хуки не попадают в репозиторий автоматически, поэтому после клонирования эту команду нужно выполнить один раз.
+
+**Вариант через фреймворк pre-commit.** Файл `.pre-commit-config.yaml` запускает те же проверки: хуки `ruff` и `ruff-format` из официального репозитория Ruff и локальный хук `pytest`. Устанавливается командой `pre-commit install`. Можно использовать любой из двух способов, результат одинаковый.
 
 **Что показать преподавателю.** Создать файл с `import os`, `items=[]` и голым `except:`, выполнить `git commit` и показать сообщение «Коммит заблокирован».
 
