@@ -1,0 +1,21 @@
+# Quality Gate через фреймворк pre-commit (https://pre-commit.com).
+# Установка: pip install pre-commit && pre-commit install
+# Проверка всего проекта вручную: pre-commit run --all-files
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff
+        name: ruff check
+      - id: ruff-format
+        name: ruff format --check
+        args: [--check]
+
+  - repo: local
+    hooks:
+      - id: pytest
+        name: pytest (без E2E)
+        entry: python -m pytest -q -m "not e2e"
+        language: system
+        pass_filenames: false
+        types: [python]

@@ -62,6 +62,15 @@ python scripts/install_hooks.py      # Linux, macOS, Windows (Git Bash)
 `ruff check .`, `ruff format --check .` и `pytest -m "not e2e"`. Если хоть одна проверка падает,
 коммит блокируется. Интерпретатор берётся из `$PYTHON`, затем `.venv`, затем `python3`/`python`.
 
+Тот же Quality Gate описан и для фреймворка [pre-commit](https://pre-commit.com) в `.pre-commit-config.yaml`
+(ruff check, ruff format --check, pytest без E2E):
+
+```bash
+pip install pre-commit
+pre-commit install            # ставит хук в .git/hooks
+pre-commit run --all-files    # проверить весь проект вручную
+```
+
 Демонстрация блокировки «грязного» коммита:
 
 ```bash
@@ -87,7 +96,7 @@ rm delivery/dirty.py && git reset
 | Количество модулей с кодом | 1 | 13 (`app.py` + 12 в пакете `delivery`) |
 | Самая длинная функция | `calc()` — 84 строки, `index()` — 78 | `create_app()` — 48 (вместе с вложенным обработчиком) |
 | Аннотации типов | нет | везде |
-| Тесты | 0 | 69 (67 pytest + 2 E2E Playwright) |
+| Тесты | 0 | 72 (70 pytest + 2 E2E Playwright) |
 
 ## Какие проблемы были в v1 (все 7 из 7)
 
@@ -125,6 +134,7 @@ tests/
   test_*.py                  unit-тесты слоёв
   e2e/test_ui.py             Playwright: расчёт + заказ, ошибки валидации
 hooks/pre-commit, scripts/install_hooks.*   Quality Gate
+.pre-commit-config.yaml                    Quality Gate (фреймворк pre-commit)
 ```
 
 Чтобы добавить тариф, достаточно одной записи в `TARIFFS` — остальной код не меняется
@@ -224,7 +234,7 @@ hooks/pre-commit, scripts/install_hooks.*   Quality Gate
 **Что это.** Всего несколько строк: создаёт приложение и по аргументу `cli` решает, что запускать, веб или консоль. Путь к файлу заказов берётся из переменной `DELIVERY_DB`. Режим отладки Flask теперь выключен по умолчанию, в v1 он был включён всегда.
 
 ### 10. Тесты pytest — каталог `tests/`
-**Всего 67 тестов.** Они делятся так:
+**Всего 70 тестов pytest (плюс 2 E2E).** Они делятся так:
 
 | Файл | Что проверяет |
 |---|---|
@@ -258,6 +268,8 @@ hooks/pre-commit, scripts/install_hooks.*   Quality Gate
 
 **Установка.** `python scripts/install_hooks.py` копирует хук в `.git/hooks/pre-commit`. Хуки не попадают в репозиторий автоматически, поэтому после клонирования эту команду нужно выполнить один раз.
 
+**Вариант через фреймворк pre-commit.** Файл `.pre-commit-config.yaml` запускает те же проверки: хуки `ruff` и `ruff-format` из официального репозитория Ruff и локальный хук `pytest`. Устанавливается командой `pre-commit install`. Можно использовать любой из двух способов, результат одинаковый.
+
 **Что показать преподавателю.** Создать файл с `import os`, `items=[]` и голым `except:`, выполнить `git commit` и показать сообщение «Коммит заблокирован».
 
 ### 14. CI — `.github/workflows/ci.yml`
@@ -270,7 +282,7 @@ hooks/pre-commit, scripts/install_hooks.*   Quality Gate
 | Оценка Pylint | 7.28 | 10.00 | Независимая проверка стиля |
 | Макс. цикломатическая сложность | 36 | 8 | Число независимых путей через функцию. Чем меньше, тем проще понять и протестировать |
 | Модулей | 1 | 13 | Код разложен по обязанностям |
-| Тестов | 0 | 69 | 67 pytest и 2 E2E |
+| Тестов | 0 | 72 | 70 pytest и 2 E2E |
 
 Цифры можно перепроверить командами `ruff check .`, `pylint delivery app.py` и `radon cc delivery app.py -s -a`.
 
